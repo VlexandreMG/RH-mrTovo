@@ -118,7 +118,8 @@ SELECT d.id, d.nom, e.id, e.nom
 FROM employe e
 LEFT JOIN departement d ON d.id = e.departement_id;
 
-\d role;
+
 
 ALTER TABLE employe DROP COLUMN departement_id;
 ALTER TABLE employe DROP COLUMN id_employe;
+

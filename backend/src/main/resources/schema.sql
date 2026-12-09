@@ -719,12 +719,18 @@ CREATE TABLE stock(
 );
 CREATE TABLE livraisonInterne(
     id SERIAL PRIMARY KEY,
-    idProduit INTEGER,
-    quantite INTEGER NOT NULL,
     dateLivraison TIMESTAMP NOT NULL,
     idDepartement INTEGER NOT NULL,
-    FOREIGN KEY (idProduit) REFERENCES produit(id),
+   
     FOREIGN KEY (idDepartement) REFERENCES mrtovo.departement(id)
+);
+CREATE TABLE livraisonInterneDetail(
+    id SERIAL PRIMARY KEY,
+    idLivraisonInterne INTEGER NOT NULL,
+    idProduit INTEGER NOT NULL,
+    quantite INTEGER NOT NULL,
+    FOREIGN KEY (idLivraisonInterne) REFERENCES livraisonInterne(id),
+    FOREIGN KEY (idProduit) REFERENCES produit(id)
 );
 ALTER TABLE departement DROP COLUMN id_departement;
 
