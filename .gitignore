@@ -45,3 +45,5 @@ frontend-v2
 
 # Config local ou variables sensibles
 .env
+
+backend/src/main/resources/application.properties

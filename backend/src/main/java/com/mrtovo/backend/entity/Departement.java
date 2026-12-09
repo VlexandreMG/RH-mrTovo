@@ -13,8 +13,8 @@ import lombok.Setter;
 public class Departement {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_departement")
-    private Long idDepartement;
+    @Column(name = "id")
+    private Long id;
 
     @Column(nullable = false, unique = true, length = 100)
     private String nom;

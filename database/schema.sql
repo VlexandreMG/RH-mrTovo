@@ -88,3 +88,37 @@ CREATE TABLE validation (
     commentaire     TEXT,
     date_validation TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- ==========================================
+-- DONNÉES DE RÉFÉRENCE : DÉPARTEMENTS
+-- ==========================================
+INSERT INTO departement (nom) VALUES
+    ('Ressources Humaines'),
+    ('Informatique'),
+    ('Finance'),
+    ('Commercial'),
+    ('Direction'),
+    ('Logistique')
+ON CONFLICT (nom) DO NOTHING;
+
+-- Lier les employés existants à un département (par matricule)
+UPDATE employe SET departement_id = (SELECT id FROM departement WHERE nom = 'Informatique')
+WHERE matricule IN ('AUTO-1', 'AUTO-3') AND departement_id IS NULL;
+
+UPDATE employe SET departement_id = (SELECT id FROM departement WHERE nom = 'Ressources Humaines')
+WHERE matricule IN ('AUTO-6', 'EMP-DEMO-SOLDE-01') AND departement_id IS NULL;
+
+UPDATE employe SET departement_id = (SELECT id FROM departement WHERE nom = 'Finance')
+WHERE matricule IN ('AUTO-8', 'EMP-DEMO-SOLDE-02') AND departement_id IS NULL;
+
+UPDATE employe SET departement_id = (SELECT id FROM departement WHERE nom = 'Commercial')
+WHERE matricule IN ('AUTO-10') AND departement_id IS NULL;
+
+SELECT d.id, d.nom, e.id, e.nom
+FROM employe e
+LEFT JOIN departement d ON d.id = e.departement_id;
+
+\d role;
+
+ALTER TABLE employe DROP COLUMN departement_id;
+ALTER TABLE employe DROP COLUMN id_employe;

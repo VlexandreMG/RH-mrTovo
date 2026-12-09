@@ -1,3 +1,4 @@
+-- Active: 1792132614754@@127.0.0.1@5432@rh_db@mrtovo
 -- Exécuté à chaque démarrage : ne crée que ce qui manque, les données existantes sont conservées
 -- (les offres sont créées depuis les demandes du Bloc 1 et doivent survivre aux redémarrages).
 -- Pour repartir de zéro : DROP SCHEMA mrtovo CASCADE;
@@ -703,3 +704,27 @@ ALTER TABLE mrtovo.demande_conge ADD CONSTRAINT ck_demande_conge_dates
 ALTER TABLE mrtovo.absence DROP CONSTRAINT IF EXISTS ck_absence_statut;
 ALTER TABLE mrtovo.absence ADD CONSTRAINT ck_absence_statut
     CHECK (statut IN ('JUSTIFIEE','NON_JUSTIFIEE'));
+
+
+CREATE TABLE produit(
+    id SERIAL PRIMARY KEY,
+    nom VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE stock(
+    id SERIAL PRIMARY KEY,
+    idProduit INTEGER,
+    quantite INTEGER NOT NULL,
+    FOREIGN KEY (idProduit) REFERENCES produit(id)
+);
+CREATE TABLE livraisonInterne(
+    id SERIAL PRIMARY KEY,
+    idProduit INTEGER,
+    quantite INTEGER NOT NULL,
+    dateLivraison TIMESTAMP NOT NULL,
+    idDepartement INTEGER NOT NULL,
+    FOREIGN KEY (idProduit) REFERENCES produit(id),
+    FOREIGN KEY (idDepartement) REFERENCES mrtovo.departement(id)
+);
+ALTER TABLE departement DROP COLUMN id_departement;
+
