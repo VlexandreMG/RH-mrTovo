@@ -31,6 +31,21 @@ const styles = {
   RUPTURE: 'is-danger',
   SORTI: '',
   SUSPENDU: 'is-warning',
+  // Bloc 5 : validite des documents
+  VALIDE: 'is-success',
+  EXPIRE_BIENTOT: 'is-warning',
+  EXPIRE: 'is-danger',
+  PERMANENT: 'is-info',
+  // Bloc 6 : heures supplémentaires
+  A_VALIDER: 'is-warning',
+  SANS_HS: '',
+  // Bloc 7 : demandes de congé et absences
+  EN_ATTENTE_MANAGER: 'is-warning',
+  EN_ATTENTE_RH: 'is-warning',
+  ANNULEE: '',
+  JUSTIFIEE: 'is-success',
+  NON_JUSTIFIEE: 'is-danger',
+  A_QUALIFIER: 'is-warning',
 }
 
 const libelles = {
@@ -41,6 +56,20 @@ const libelles = {
   CONTRE_PROPOSITION: 'Contre-proposition',
   SUPERSEDEE: 'Remplacée',
   EXPIREE: 'Expirée',
+  VALIDE: 'Valide',
+  EXPIRE_BIENTOT: 'Expire bientôt',
+  EXPIRE: 'Expiré',
+  PERMANENT: 'Permanent',
+  A_VALIDER: 'À valider',
+  SANS_HS: 'Aucune',
+  VALIDEE: 'Validée',
+  REFUSEE: 'Refusée',
+  EN_ATTENTE_MANAGER: 'Attente manager',
+  EN_ATTENTE_RH: 'Attente RH',
+  ANNULEE: 'Annulée',
+  JUSTIFIEE: 'Justifiée',
+  NON_JUSTIFIEE: 'Non justifiée',
+  A_QUALIFIER: 'À qualifier',
 }
 
 const classe = computed(() => styles[props.statut] ?? '')

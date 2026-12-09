@@ -41,6 +41,17 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/public/**").permitAll()
                         .requestMatchers("/api/candidat/**").hasRole("CANDIDAT")
+                        // Bloc 5 : dossier administratif confidentiel, reserve au RH.
+                        .requestMatchers("/api/bloc5/**").hasRole("RH")
+                        // Bloc 6 : pointages et variables de paie, reserves au RH.
+                        .requestMatchers("/api/bloc6/**").hasRole("RH")
+                        // Bloc 7 : l'espace salarie, les ecrans du RH, puis les demandes (RH et manager de son departement).
+                        // Bloc 6 : seul un salarie (role EMPLOYE) pointe ; un compte RH ou manager ne pointe pas.
+                        .requestMatchers("/api/salarie/pointage/**", "/api/salarie/pointage").hasRole("EMPLOYE")
+                        .requestMatchers("/api/salarie/**")
+                        .hasAnyRole("EMPLOYE", "RH", "MANAGER", "FINANCE", "DIRECTION")
+                        .requestMatchers("/api/bloc7/rh/**").hasRole("RH")
+                        .requestMatchers("/api/bloc7/**").hasAnyRole("RH", "MANAGER")
                         // Qui a fait quoi sur une candidature : information reservee au RH.
                         .requestMatchers(HttpMethod.GET, "/api/candidatures/*/historique").hasRole("RH")
                         // Bloc 2 : le QCM (bonnes réponses comprises) et les réponses d'un candidat, réservés au RH.

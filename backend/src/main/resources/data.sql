@@ -117,6 +117,36 @@ INSERT INTO entretien (id, evaluation_id, date_entretien, lieu, commentaire, sta
 
 SELECT setval('entretien_id_seq', (SELECT MAX(id) FROM entretien));
 
+-- ==========================================
+-- 7. BLOC 6 : REGIMES DE TRAVAIL
+-- ==========================================
+INSERT INTO regime_travail (id, code, libelle, tolerance_retard_minutes, cree_par) VALUES
+(1, 'BUREAU_40H', 'Bureau 40 h (lundi au vendredi)', 10, 'systeme'),
+(2, 'SERVICE_SAMEDI_40H', 'Service 40 h (samedi matin inclus)', 10, 'systeme') ON CONFLICT DO NOTHING;
+
+SELECT setval('regime_travail_id_seq', (SELECT MAX(id) FROM regime_travail));
+
+INSERT INTO horaire_regime (regime_id, jour_semaine, heure_debut, heure_fin, pause_minutes) VALUES
+(1, 1, '08:00', '17:00', 60), (1, 2, '08:00', '17:00', 60), (1, 3, '08:00', '17:00', 60),
+(1, 4, '08:00', '17:00', 60), (1, 5, '08:00', '17:00', 60),
+(2, 1, '08:00', '16:00', 60), (2, 2, '08:00', '16:00', 60), (2, 3, '08:00', '16:00', 60),
+(2, 4, '08:00', '16:00', 60), (2, 5, '08:00', '16:00', 60), (2, 6, '08:00', '13:00', 0)
+ON CONFLICT DO NOTHING;
+
+-- ==========================================
+-- 8. BLOC 7 : TYPES DE CONGE
+-- ==========================================
+INSERT INTO type_conge (id, code, libelle, decompte_solde, remunere, justificatif_requis, plafond_annuel_jours) VALUES
+(1, 'CONGE_PAYE', 'Congé payé', TRUE, TRUE, FALSE, NULL),
+(2, 'MALADIE', 'Congé maladie', FALSE, TRUE, TRUE, NULL),
+(3, 'PERMISSION', 'Permission exceptionnelle', FALSE, TRUE, TRUE, 10),
+(4, 'SANS_SOLDE', 'Congé sans solde', FALSE, FALSE, FALSE, NULL) ON CONFLICT DO NOTHING;
+
+SELECT setval('type_conge_id_seq', (SELECT MAX(id) FROM type_conge));
+
+-- ==========================================
+-- 9. BLOC 2 : REPRISE DE L'HISTORIQUE DES CANDIDATURES
+-- ==========================================
 -- Candidatures antérieures à l'historique : seul leur dépôt est connu (date de candidature).
 -- La ligne est marquée « reprise des données » ; les étapes suivantes restent inconnues.
 INSERT INTO historique_candidature (candidature_id, action, nouveau_statut_id, auteur, details, date_action)

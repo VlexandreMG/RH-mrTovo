@@ -320,8 +320,8 @@ CREATE TABLE IF NOT EXISTS mrtovo.historique_negociation (
 CREATE TABLE IF NOT EXISTS mrtovo.employe (
     id BIGSERIAL PRIMARY KEY,
     matricule VARCHAR(50) NOT NULL UNIQUE,
-    candidat_id BIGINT NOT NULL UNIQUE REFERENCES mrtovo.candidat(id),
-    proposition_id BIGINT NOT NULL UNIQUE REFERENCES mrtovo.proposition_offre(id),
+    candidat_id BIGINT UNIQUE REFERENCES mrtovo.candidat(id),
+    proposition_id BIGINT UNIQUE REFERENCES mrtovo.proposition_offre(id),
     nom VARCHAR(255) NOT NULL,
     prenom VARCHAR(255) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
@@ -333,8 +333,14 @@ CREATE TABLE IF NOT EXISTS mrtovo.employe (
     date_entree DATE NOT NULL,
     date_fin_contrat DATE,
     date_fin_periode_essai DATE,
-    statut VARCHAR(30) NOT NULL DEFAULT 'EN_PERIODE_DESSAI'
+    statut VARCHAR(30) NOT NULL DEFAULT 'EN_PERIODE_DESSAI',
+    dossier_minimal BOOLEAN NOT NULL DEFAULT FALSE
 );
+
+-- Bloc 7 : un compte sans dossier de recrutement reçoit un dossier minimal pour demander ses congés.
+ALTER TABLE mrtovo.employe ALTER COLUMN candidat_id DROP NOT NULL;
+ALTER TABLE mrtovo.employe ALTER COLUMN proposition_id DROP NOT NULL;
+ALTER TABLE mrtovo.employe ADD COLUMN IF NOT EXISTS dossier_minimal BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE TABLE IF NOT EXISTS mrtovo.contrat (
     id BIGSERIAL PRIMARY KEY,
@@ -359,6 +365,192 @@ CREATE TABLE IF NOT EXISTS mrtovo.affectation (
     motif VARCHAR(255),
     statut VARCHAR(30) NOT NULL DEFAULT 'ACTIVE'
 );
+
+-- ==========================================
+-- 5. BLOC 5 : DOSSIER ADMINISTRATIF DU SALARIE
+-- ==========================================
+-- Identite complete du salarie (colonnes ajoutees a la table existante du Bloc 3).
+ALTER TABLE mrtovo.employe ADD COLUMN IF NOT EXISTS date_naissance DATE;
+ALTER TABLE mrtovo.employe ADD COLUMN IF NOT EXISTS lieu_naissance VARCHAR(150);
+ALTER TABLE mrtovo.employe ADD COLUMN IF NOT EXISTS sexe VARCHAR(1);
+ALTER TABLE mrtovo.employe ADD COLUMN IF NOT EXISTS nationalite VARCHAR(100);
+ALTER TABLE mrtovo.employe ADD COLUMN IF NOT EXISTS numero_cin VARCHAR(50);
+ALTER TABLE mrtovo.employe ADD COLUMN IF NOT EXISTS numero_cnaps VARCHAR(50);
+ALTER TABLE mrtovo.employe ADD COLUMN IF NOT EXISTS situation_familiale VARCHAR(30);
+ALTER TABLE mrtovo.employe ADD COLUMN IF NOT EXISTS nombre_enfants INTEGER;
+ALTER TABLE mrtovo.employe ADD COLUMN IF NOT EXISTS contact_urgence_nom VARCHAR(255);
+ALTER TABLE mrtovo.employe ADD COLUMN IF NOT EXISTS contact_urgence_telephone VARCHAR(50);
+
+-- Pieces administratives du salarie, avec leur periode de validite.
+CREATE TABLE IF NOT EXISTS mrtovo.document_salarie (
+    id BIGSERIAL PRIMARY KEY,
+    employe_id BIGINT NOT NULL REFERENCES mrtovo.employe(id),
+    type_document VARCHAR(40) NOT NULL,
+    libelle VARCHAR(255) NOT NULL,
+    numero VARCHAR(100),
+    date_emission DATE,
+    date_expiration DATE,
+    fichier_cle VARCHAR(100),
+    nom_fichier_original VARCHAR(255),
+    content_type VARCHAR(100),
+    date_depot TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    depose_par VARCHAR(150) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_document_salarie_employe ON mrtovo.document_salarie(employe_id);
+
+-- Journal d'audit : une ligne par consultation ou modification, jamais mise a jour ni supprimee.
+CREATE TABLE IF NOT EXISTS mrtovo.journal_audit (
+    id BIGSERIAL PRIMARY KEY,
+    employe_id BIGINT NOT NULL REFERENCES mrtovo.employe(id),
+    action VARCHAR(40) NOT NULL,
+    auteur VARCHAR(150) NOT NULL,
+    details TEXT,
+    date_action TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_journal_audit_employe ON mrtovo.journal_audit(employe_id, date_action DESC);
+
+-- ==========================================
+-- 6. BLOC 6 : TEMPS DE TRAVAIL ET POINTAGE
+-- ==========================================
+-- Regime de travail : un modele d'horaires reutilisable. Il n'est jamais modifie
+-- apres creation, sinon les calculs des semaines passees changeraient.
+CREATE TABLE IF NOT EXISTS mrtovo.regime_travail (
+    id BIGSERIAL PRIMARY KEY,
+    code VARCHAR(50) NOT NULL UNIQUE,
+    libelle VARCHAR(255) NOT NULL,
+    tolerance_retard_minutes INTEGER NOT NULL DEFAULT 10,
+    date_creation TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    cree_par VARCHAR(150) NOT NULL
+);
+
+-- Grille hebdomadaire du regime : un jour sans ligne est un jour de repos (1 = lundi ... 7 = dimanche).
+CREATE TABLE IF NOT EXISTS mrtovo.horaire_regime (
+    id BIGSERIAL PRIMARY KEY,
+    regime_id BIGINT NOT NULL REFERENCES mrtovo.regime_travail(id) ON DELETE CASCADE,
+    jour_semaine INTEGER NOT NULL,
+    heure_debut TIME NOT NULL,
+    heure_fin TIME NOT NULL,
+    pause_minutes INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (regime_id, jour_semaine)
+);
+
+-- Planning du salarie : quel regime s'applique, de quelle date a quelle date.
+CREATE TABLE IF NOT EXISTS mrtovo.planning_salarie (
+    id BIGSERIAL PRIMARY KEY,
+    employe_id BIGINT NOT NULL REFERENCES mrtovo.employe(id),
+    regime_id BIGINT NOT NULL REFERENCES mrtovo.regime_travail(id),
+    date_debut DATE NOT NULL,
+    date_fin DATE,
+    affecte_par VARCHAR(150) NOT NULL,
+    UNIQUE (employe_id, date_debut)
+);
+CREATE INDEX IF NOT EXISTS idx_planning_salarie_employe ON mrtovo.planning_salarie(employe_id, date_debut);
+
+-- Un pointage par salarie et par jour. Les retards et heures sup n'y sont pas stockes : ils sont calcules.
+CREATE TABLE IF NOT EXISTS mrtovo.pointage (
+    id BIGSERIAL PRIMARY KEY,
+    employe_id BIGINT NOT NULL REFERENCES mrtovo.employe(id),
+    date_pointage DATE NOT NULL,
+    heure_entree TIME NOT NULL,
+    heure_sortie TIME,
+    commentaire VARCHAR(255),
+    saisi_par VARCHAR(150) NOT NULL,
+    date_saisie TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modifie_par VARCHAR(150),
+    date_modification TIMESTAMP,
+    UNIQUE (employe_id, date_pointage)
+);
+CREATE INDEX IF NOT EXISTS idx_pointage_date ON mrtovo.pointage(date_pointage);
+-- Bloc 6 : qui a produit le pointage. Le salarie pointe lui-meme ; le RH ajoute un oubli ou corrige.
+ALTER TABLE mrtovo.pointage ADD COLUMN IF NOT EXISTS source VARCHAR(20) NOT NULL DEFAULT 'RH';
+ALTER TABLE mrtovo.pointage DROP CONSTRAINT IF EXISTS ck_pointage_source;
+ALTER TABLE mrtovo.pointage ADD CONSTRAINT ck_pointage_source CHECK (source IN ('SALARIE','RH','CORRIGE_RH'));
+
+-- Decision du RH sur les heures sup d'une semaine (semaine_debut est toujours un lundi).
+CREATE TABLE IF NOT EXISTS mrtovo.decision_heures_sup (
+    id BIGSERIAL PRIMARY KEY,
+    employe_id BIGINT NOT NULL REFERENCES mrtovo.employe(id),
+    semaine_debut DATE NOT NULL,
+    statut VARCHAR(20) NOT NULL,
+    minutes_brutes INTEGER NOT NULL,
+    minutes_validees INTEGER NOT NULL,
+    commentaire VARCHAR(255),
+    decide_par VARCHAR(150) NOT NULL,
+    date_decision TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (employe_id, semaine_debut)
+);
+
+-- ==========================================
+-- 7. BLOC 7 : CONGES ET ABSENCES
+-- ==========================================
+-- Le role EMPLOYE est nouveau : Hibernate a pu poser sur public.utilisateur un CHECK avec
+-- l'ancienne liste des roles, qui refuserait la creation des comptes salaries.
+ALTER TABLE IF EXISTS public.utilisateur DROP CONSTRAINT IF EXISTS utilisateur_role_check;
+
+-- Type de conge : ses regles sont des donnees, pas du code.
+CREATE TABLE IF NOT EXISTS mrtovo.type_conge (
+    id BIGSERIAL PRIMARY KEY,
+    code VARCHAR(50) NOT NULL UNIQUE,
+    libelle VARCHAR(255) NOT NULL,
+    decompte_solde BOOLEAN NOT NULL DEFAULT FALSE,
+    remunere BOOLEAN NOT NULL DEFAULT TRUE,
+    justificatif_requis BOOLEAN NOT NULL DEFAULT FALSE,
+    plafond_annuel_jours INTEGER
+);
+
+-- Droits : les 2,5 jours mensuels sont calcules ; on ne stocke ici que les mouvements decides par le RH.
+CREATE TABLE IF NOT EXISTS mrtovo.droit_conge (
+    id BIGSERIAL PRIMARY KEY,
+    employe_id BIGINT NOT NULL REFERENCES mrtovo.employe(id),
+    type_droit VARCHAR(30) NOT NULL,
+    jours NUMERIC(6,2) NOT NULL,
+    motif VARCHAR(255) NOT NULL,
+    mois_paie VARCHAR(7),
+    montant NUMERIC(14,2),
+    cree_par VARCHAR(150) NOT NULL,
+    date_creation TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_droit_conge_employe ON mrtovo.droit_conge(employe_id);
+
+CREATE TABLE IF NOT EXISTS mrtovo.demande_conge (
+    id BIGSERIAL PRIMARY KEY,
+    employe_id BIGINT NOT NULL REFERENCES mrtovo.employe(id),
+    type_conge_id BIGINT NOT NULL REFERENCES mrtovo.type_conge(id),
+    date_debut DATE NOT NULL,
+    date_fin DATE NOT NULL,
+    nb_jours INTEGER NOT NULL,
+    motif VARCHAR(255),
+    statut VARCHAR(30) NOT NULL,
+    date_demande TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    demande_par VARCHAR(150) NOT NULL,
+    avis_manager_par VARCHAR(150),
+    date_avis_manager TIMESTAMP,
+    commentaire_manager VARCHAR(255),
+    decide_par VARCHAR(150),
+    date_decision TIMESTAMP,
+    commentaire_rh VARCHAR(255),
+    justificatif_cle VARCHAR(100),
+    justificatif_nom VARCHAR(255),
+    justificatif_type VARCHAR(100)
+);
+CREATE INDEX IF NOT EXISTS idx_demande_conge_employe ON mrtovo.demande_conge(employe_id, date_debut);
+CREATE INDEX IF NOT EXISTS idx_demande_conge_periode ON mrtovo.demande_conge(date_debut, date_fin);
+
+-- Absence qualifiee par le RH. Un jour absent sans ligne ici reste a qualifier.
+CREATE TABLE IF NOT EXISTS mrtovo.absence (
+    id BIGSERIAL PRIMARY KEY,
+    employe_id BIGINT NOT NULL REFERENCES mrtovo.employe(id),
+    date_absence DATE NOT NULL,
+    statut VARCHAR(20) NOT NULL,
+    motif VARCHAR(255),
+    justificatif_cle VARCHAR(100),
+    justificatif_nom VARCHAR(255),
+    justificatif_type VARCHAR(100),
+    qualifie_par VARCHAR(150) NOT NULL,
+    date_qualification TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (employe_id, date_absence)
+);
+CREATE INDEX IF NOT EXISTS idx_absence_date ON mrtovo.absence(date_absence);
 
 -- Contraintes de domaine re-appliquees pour les bases deja initialisees.
 ALTER TABLE mrtovo.poste DROP CONSTRAINT IF EXISTS ck_poste_statut;
@@ -424,3 +616,90 @@ ALTER TABLE mrtovo.affectation ADD CONSTRAINT ck_affectation_statut
 
 CREATE SEQUENCE IF NOT EXISTS mrtovo.seq_matricule START 1;
 CREATE SEQUENCE IF NOT EXISTS mrtovo.seq_contrat_reference START 1;
+
+-- Bloc 5 : domaines des valeurs du dossier administratif.
+ALTER TABLE mrtovo.employe DROP CONSTRAINT IF EXISTS ck_employe_sexe;
+ALTER TABLE mrtovo.employe ADD CONSTRAINT ck_employe_sexe
+    CHECK (sexe IS NULL OR sexe IN ('M','F'));
+
+ALTER TABLE mrtovo.employe DROP CONSTRAINT IF EXISTS ck_employe_situation_familiale;
+ALTER TABLE mrtovo.employe ADD CONSTRAINT ck_employe_situation_familiale
+    CHECK (situation_familiale IS NULL
+           OR situation_familiale IN ('CELIBATAIRE','MARIE','DIVORCE','VEUF','UNION_LIBRE'));
+
+ALTER TABLE mrtovo.employe DROP CONSTRAINT IF EXISTS ck_employe_nombre_enfants;
+ALTER TABLE mrtovo.employe ADD CONSTRAINT ck_employe_nombre_enfants
+    CHECK (nombre_enfants IS NULL OR nombre_enfants >= 0);
+
+ALTER TABLE mrtovo.document_salarie DROP CONSTRAINT IF EXISTS ck_document_salarie_type;
+ALTER TABLE mrtovo.document_salarie ADD CONSTRAINT ck_document_salarie_type
+    CHECK (type_document IN ('CIN','DIPLOME','CERTIFICAT_RESIDENCE','CASIER_JUDICIAIRE',
+                             'RIB','CONTRAT_SIGNE','CERTIFICAT_MEDICAL','AUTRE'));
+
+ALTER TABLE mrtovo.document_salarie DROP CONSTRAINT IF EXISTS ck_document_salarie_dates;
+ALTER TABLE mrtovo.document_salarie ADD CONSTRAINT ck_document_salarie_dates
+    CHECK (date_emission IS NULL OR date_expiration IS NULL OR date_expiration >= date_emission);
+
+ALTER TABLE mrtovo.journal_audit DROP CONSTRAINT IF EXISTS ck_journal_audit_action;
+ALTER TABLE mrtovo.journal_audit ADD CONSTRAINT ck_journal_audit_action
+    CHECK (action IN ('CONSULTATION_DOSSIER','MODIFICATION_IDENTITE','AJOUT_DOCUMENT',
+                      'SUPPRESSION_DOCUMENT','TELECHARGEMENT_DOCUMENT',
+                      'AFFECTATION_REGIME','SAISIE_POINTAGE','POINTAGE_ARRIVEE','POINTAGE_DEPART','CORRECTION_POINTAGE',
+                      'SUPPRESSION_POINTAGE','DECISION_HEURES_SUP','REOUVERTURE_HEURES_SUP',
+                      'CREATION_COMPTE_SALARIE','DEMANDE_CONGE','AVIS_MANAGER_CONGE','DECISION_RH_CONGE',
+                      'ANNULATION_CONGE','AJOUT_JUSTIFICATIF','QUALIFICATION_ABSENCE',
+                      'AJUSTEMENT_DROIT_CONGE','INDEMNISATION_CONGE'));
+
+-- Bloc 6 : domaines des valeurs du temps de travail.
+ALTER TABLE mrtovo.regime_travail DROP CONSTRAINT IF EXISTS ck_regime_tolerance;
+ALTER TABLE mrtovo.regime_travail ADD CONSTRAINT ck_regime_tolerance
+    CHECK (tolerance_retard_minutes BETWEEN 0 AND 60);
+
+ALTER TABLE mrtovo.horaire_regime DROP CONSTRAINT IF EXISTS ck_horaire_regime_jour;
+ALTER TABLE mrtovo.horaire_regime ADD CONSTRAINT ck_horaire_regime_jour
+    CHECK (jour_semaine BETWEEN 1 AND 7);
+
+ALTER TABLE mrtovo.horaire_regime DROP CONSTRAINT IF EXISTS ck_horaire_regime_heures;
+ALTER TABLE mrtovo.horaire_regime ADD CONSTRAINT ck_horaire_regime_heures
+    CHECK (heure_fin > heure_debut AND pause_minutes >= 0);
+
+ALTER TABLE mrtovo.planning_salarie DROP CONSTRAINT IF EXISTS ck_planning_dates;
+ALTER TABLE mrtovo.planning_salarie ADD CONSTRAINT ck_planning_dates
+    CHECK (date_fin IS NULL OR date_fin >= date_debut);
+
+ALTER TABLE mrtovo.pointage DROP CONSTRAINT IF EXISTS ck_pointage_heures;
+ALTER TABLE mrtovo.pointage ADD CONSTRAINT ck_pointage_heures
+    CHECK (heure_sortie IS NULL OR heure_sortie > heure_entree);
+
+ALTER TABLE mrtovo.decision_heures_sup DROP CONSTRAINT IF EXISTS ck_decision_hs_statut;
+ALTER TABLE mrtovo.decision_heures_sup ADD CONSTRAINT ck_decision_hs_statut
+    CHECK (statut IN ('VALIDEE','REFUSEE'));
+
+ALTER TABLE mrtovo.decision_heures_sup DROP CONSTRAINT IF EXISTS ck_decision_hs_minutes;
+ALTER TABLE mrtovo.decision_heures_sup ADD CONSTRAINT ck_decision_hs_minutes
+    CHECK (minutes_validees BETWEEN 0 AND minutes_brutes);
+
+ALTER TABLE mrtovo.decision_heures_sup DROP CONSTRAINT IF EXISTS ck_decision_hs_lundi;
+ALTER TABLE mrtovo.decision_heures_sup ADD CONSTRAINT ck_decision_hs_lundi
+    CHECK (EXTRACT(ISODOW FROM semaine_debut) = 1);
+
+-- Bloc 7 : domaines des valeurs des conges et absences.
+ALTER TABLE mrtovo.type_conge DROP CONSTRAINT IF EXISTS ck_type_conge_plafond;
+ALTER TABLE mrtovo.type_conge ADD CONSTRAINT ck_type_conge_plafond
+    CHECK (plafond_annuel_jours IS NULL OR plafond_annuel_jours > 0);
+
+ALTER TABLE mrtovo.droit_conge DROP CONSTRAINT IF EXISTS ck_droit_conge_type;
+ALTER TABLE mrtovo.droit_conge ADD CONSTRAINT ck_droit_conge_type
+    CHECK (type_droit IN ('AJUSTEMENT','INDEMNISATION'));
+
+ALTER TABLE mrtovo.demande_conge DROP CONSTRAINT IF EXISTS ck_demande_conge_statut;
+ALTER TABLE mrtovo.demande_conge ADD CONSTRAINT ck_demande_conge_statut
+    CHECK (statut IN ('EN_ATTENTE_MANAGER','EN_ATTENTE_RH','VALIDEE','REFUSEE','ANNULEE'));
+
+ALTER TABLE mrtovo.demande_conge DROP CONSTRAINT IF EXISTS ck_demande_conge_dates;
+ALTER TABLE mrtovo.demande_conge ADD CONSTRAINT ck_demande_conge_dates
+    CHECK (date_fin >= date_debut AND nb_jours > 0);
+
+ALTER TABLE mrtovo.absence DROP CONSTRAINT IF EXISTS ck_absence_statut;
+ALTER TABLE mrtovo.absence ADD CONSTRAINT ck_absence_statut
+    CHECK (statut IN ('JUSTIFIEE','NON_JUSTIFIEE'));

@@ -29,9 +29,9 @@ Pour réinitialiser les données de l'application, arrêter le backend puis supp
 - **Grille salariale** : par poste **et** niveau, avec période de validité.
   - Création : le RH définit une nouvelle fourchette (l'ancienne est clôturée, l'historique est gardé) ou reprend celle en vigueur.
   - Remplacement : la grille existante est utilisée, aucune nouvelle fourchette.
-- **Budget** : le manager saisit un budget total demandé ; le RH saisit le coût estimé par personne (dans la fourchette de la grille) ; le coût total est calculé et comparé au budget.
-- **Workflow** : RH → Finance → Direction. RH et Finance donnent un **avis** (même défavorable, la demande continue) ; la Direction a le **dernier mot** sur la demande entière. Seul le RH ouvre le recrutement, uniquement si la demande est autorisée.
-- **Historique** : chaque avis est une ligne distincte dans `validation`, jamais écrasée.
+- **Budget** : le manager saisit le budget total demandé. La Direction décide sur cette base.
+- **Workflow** : le RH et la Finance consultent la demande en **lecture seule**. Seule la **Direction** peut l'accepter ou la refuser, et sa décision porte sur la demande entière. Seul le RH ouvre ensuite le recrutement, uniquement si la demande est autorisée.
+- **Historique** : la décision de la Direction est une ligne dans `validation`, jamais écrasée.
 
 ## Bloc 2 : suivi des candidatures
 
@@ -43,3 +43,22 @@ Documentation : [`docs/bloc2-test/BLOC2-TEST-EN-LIGNE.md`](./docs/bloc2-test/BLO
 Les identifiants de statuts sont fixés dans `data.sql` et repris dans `Statuts.java` et `frontend/src/services/api.js`.
 **Historique (traçabilité)** : chaque action sur une candidature ajoute une ligne, jamais modifiée, avec son auteur, sa date, l'ancien et le nouveau statut. Sont tracés : dépôt, présélection, note saisie ou corrigée, décision du test, entretien planifié ou annulé, résultat. Bouton **Historique** sur chaque carte du kanban (RH uniquement). Les candidatures antérieures ne gardent que leur dépôt, marqué « reprise des données ».
 Documentation : [`docs/bloc2-test/BLOC2-HISTORIQUE.md`](./docs/bloc2-test/BLOC2-HISTORIQUE.md). Plan : [`docs/bloc2-test/BLOC2-HISTORIQUE-PLAN.png`](./docs/bloc2-test/BLOC2-HISTORIQUE-PLAN.png).
+
+## Bloc 5 : dossier administratif du salarié
+
+Menu **Dossiers salariés** (rôle RH uniquement) : identité, situation professionnelle, contrats et salaire, frise de carrière, pièces administratives avec leur validité, et journal d'audit de chaque consultation ou modification.
+Documentation complète : [`docs/BLOC5-DOSSIER-SALARIE.md`](./docs/BLOC5-DOSSIER-SALARIE.md). Plan : [`docs/BLOC5-PLAN.png`](./docs/BLOC5-PLAN.png).
+
+## Bloc 6 : temps de travail et pointage
+
+**Pointage par le salarié** : le salarié active lui-même son compte (lien « Salarié : activer mon compte » sur la page de connexion, avec son matricule et l'email de son dossier), puis pointe son arrivée et son départ depuis **Mon pointage**. L'heure enregistrée est celle du serveur, une seule arrivée et un seul départ par jour.
+Menu **Temps de travail** (rôle RH uniquement) : régimes et planning, contrôle des pointages (source « Salarié », « Ajouté par le RH » ou « Corrigé par le RH » ; tout ajout ou correction exige un motif), calcul du temps travaillé, détection des anomalies, compensation hebdomadaire des retards par les heures supplémentaires validées, et variables de paie.
+Documentation complète : [`docs/BLOC6-TEMPS-DE-TRAVAIL.md`](./docs/BLOC6-TEMPS-DE-TRAVAIL.md). Plan : [`docs/BLOC6-PLAN.png`](./docs/BLOC6-PLAN.png).
+
+## Bloc 7 : congés et absences
+
+Chaque salarié a son **espace** : il consulte son solde et demande ses congés. Le **manager** de son département donne son avis, puis le **RH** décide (menu **Congés**). Le RH qualifie aussi les absences, gère les soldes, indemnise les jours non pris (salaire brut × jours / 30) et crée les comptes salariés. Congés et absences alimentent le planning et les variables de paie du Bloc 6.
+Documentation complète : [`docs/BLOC7-CONGES-ABSENCES.md`](./docs/BLOC7-CONGES-ABSENCES.md). Plan : [`docs/BLOC7-PLAN.png`](./docs/BLOC7-PLAN.png).
+
+Le menu **Congés** propose aussi un **calendrier** : une ligne par salarié, avec congés, demandes en attente, absences et présents du jour. Le RH voit tout le détail ; le manager voit seulement son département et le mot « Absent ».
+Documentation : [`docs/BLOC7-CALENDRIER.md`](./docs/BLOC7-CALENDRIER.md). Plan : [`docs/BLOC7-CALENDRIER-PLAN.png`](./docs/BLOC7-CALENDRIER-PLAN.png).

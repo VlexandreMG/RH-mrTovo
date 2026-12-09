@@ -5,6 +5,7 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
+    { path: '/salaries/activation', name: 'activation-salarie', component: () => import('@/views/ActivationSalarieView.vue') },
     {
       path: '/candidats',
       component: () => import('@/layouts/CandidateLayout.vue'),
@@ -110,10 +111,57 @@ const router = createRouter({
           meta: { roles: ['RH'] }
         },
         {
+          path: 'bloc5/dossiers',
+          name: 'bloc5-dossiers',
+          component: () => import('@/views/EmployesView.vue'),
+          meta: { roles: ['RH'] }
+        },
+        {
+          path: 'bloc5/dossiers/:id',
+          name: 'bloc5-dossier',
+          component: () => import('@/views/DossierSalarieView.vue'),
+          meta: { roles: ['RH'] }
+        },
+        {
+          path: 'bloc6/temps',
+          name: 'bloc6-temps',
+          component: () => import('@/views/TempsTravailView.vue'),
+          meta: { roles: ['RH'] }
+        },
+        {
+          path: 'bloc7/conges',
+          name: 'bloc7-conges',
+          component: () => import('@/views/CongesView.vue'),
+          meta: { roles: ['RH', 'MANAGER'] }
+        },
+        {
+          path: 'conges/nouvelle',
+          name: 'nouvelle-demande-conge',
+          component: () => import('@/views/conges/NouvelleDemandeCongeView.vue')
+        },
+        {
           path: 'bloc3/contrats',
           name: 'bloc3-contrats',
           component: () => import('@/views/ContratsView.vue'),
           meta: { roles: ['RH'] }
+        },
+        {
+          path: 'salarie',
+          name: 'espace-salarie',
+          component: () => import('@/views/salarie/EspaceSalarieView.vue'),
+          meta: { roles: ['EMPLOYE', 'RH', 'MANAGER', 'FINANCE', 'DIRECTION'] }
+        },
+        {
+          path: 'salarie/pointage',
+          name: 'salarie-pointage',
+          component: () => import('@/views/salarie/PointageView.vue'),
+          meta: { roles: ['EMPLOYE'] }
+        },
+        {
+          path: 'salarie/demande-conge',
+          name: 'salarie-demande-conge',
+          component: () => import('@/views/conges/NouvelleDemandeCongeView.vue'),
+          meta: { roles: ['EMPLOYE', 'RH', 'MANAGER', 'FINANCE', 'DIRECTION'] }
         }
       ]
     },
@@ -123,6 +171,7 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   const auth = useAuthStore()
+  if (auth.role === 'EMPLOYE' && !to.path.startsWith('/salarie')) return '/salarie'
   // Un candidat reste dans son portail : espace, offres et tests.
   if (auth.role === 'CANDIDAT' && to.path !== '/candidats/espace'
       && !to.path.startsWith('/candidats/offres') && !to.path.startsWith('/candidats/tests/')) return '/candidats/espace'
