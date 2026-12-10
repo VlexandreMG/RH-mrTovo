@@ -3,8 +3,8 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "livraisonInterne", schema = "public") 
-public class LivraisonInterne{
+@Table(name = "bonDeLivraison", schema = "public") 
+public class BonDeLivraison{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -14,16 +14,21 @@ public class LivraisonInterne{
     @OneToOne
     @JoinColumn(name = "idDepartement", referencedColumnName = "id")
     private Departement departement;
-    public LivraisonInterne() { 
+    @OneToOne
+    @JoinColumn(name = "idFournisseur", referencedColumnName = "id")
+    private Fournisseur fournisseur;
+    public BonDeLivraison() { 
     }
-    public LivraisonInterne(LocalDateTime dateLivraison, Departement departement) {
+    public BonDeLivraison(LocalDateTime dateLivraison, Departement departement,Fournisseur fournisseur) {
         this.dateLivraison = dateLivraison;
         this.departement = departement;
+        this.fournisseur = fournisseur;
     }
-    public LivraisonInterne(Long id, LocalDateTime dateLivraison, Departement departement) {
+    public BonDeLivraison(Long id, LocalDateTime dateLivraison, Departement departement, Fournisseur fournisseur) {
         this.id = id;
         this.dateLivraison = dateLivraison;
         this.departement = departement;
+        this.fournisseur = fournisseur;
     }
     public Long getId() {
         return id;
@@ -42,6 +47,12 @@ public class LivraisonInterne{
     }
     public void setDepartement(Departement departement) {
         this.departement = departement;
+    }
+    public Fournisseur getFournisseur() {
+        return fournisseur;
+    }
+    public void setFournisseur(Fournisseur fournisseur) {
+        this.fournisseur = fournisseur;
     }
 
 

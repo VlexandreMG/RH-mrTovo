@@ -1,16 +1,16 @@
 package com.mrtovo.backend.entity;
 import jakarta.persistence.*;
 @Entity
-@Table(name = "livraisonInterneDetail", schema = "public")
-public class LivraisonInterneDetail {
+@Table(name = "bonDeLivraisonDetail", schema = "public")
+public class BonDeLivraisonDetail {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "idLivraisonInterne", referencedColumnName = "id")
-    private LivraisonInterne livraisonInterne;
+    @JoinColumn(name = "idBonDeLivraison", referencedColumnName = "id")
+    private BonDeLivraison bonDeLivraison;
 
     @ManyToOne
     @JoinColumn(name = "idProduit", referencedColumnName = "id")
@@ -19,18 +19,18 @@ public class LivraisonInterneDetail {
     @Column(name = "quantite")
     private Integer quantite;
 
-    public LivraisonInterneDetail() {
+    public BonDeLivraisonDetail() {
     }
 
-    public LivraisonInterneDetail(LivraisonInterne livraisonInterne, Produit produit, Integer quantite) {
-        this.livraisonInterne = livraisonInterne;
+    public BonDeLivraisonDetail(BonDeLivraison bonDeLivraison, Produit produit, Integer quantite) {
+        this.bonDeLivraison = bonDeLivraison;
         this.produit = produit;
         this.quantite = quantite;
     }
 
-    public LivraisonInterneDetail(Long id, LivraisonInterne livraisonInterne, Produit produit, Integer quantite) {
+    public BonDeLivraisonDetail(Long id, BonDeLivraison bonDeLivraison, Produit produit, Integer quantite) {
         this.id = id;
-        this.livraisonInterne = livraisonInterne;
+        this.bonDeLivraison = bonDeLivraison;
         this.produit = produit;
         this.quantite = quantite;
     }
@@ -43,12 +43,12 @@ public class LivraisonInterneDetail {
         this.id = id;
     }
 
-    public LivraisonInterne getLivraisonInterne() {
-        return livraisonInterne;
+    public BonDeLivraison getBonDeLivraison() {
+        return bonDeLivraison;
     }
 
-    public void setLivraisonInterne(LivraisonInterne livraisonInterne) {
-        this.livraisonInterne = livraisonInterne;
+    public void setBonDeLivraison(BonDeLivraison bonDeLivraison) {
+        this.bonDeLivraison = bonDeLivraison;
     }
 
     public Produit getProduit() {
