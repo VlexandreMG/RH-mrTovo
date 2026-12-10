@@ -6,7 +6,8 @@ L'exemple est tiré du processus d'achat, bloc 3. D'après la règle CF-04, on n
 2. [L'explication, ligne par ligne](#2-lexplication-ligne-par-ligne)
 3. [Les autres classes autour](#3-les-autres-classes-autour)
 4. [Essayer](#4-essayer)
-5. [Les erreurs fréquentes](#5-les-erreurs-fréquentes)
+5. [Relier deux classes : l'`idFournisseur` du pro-forma](#5-relier-deux-classes--lidfournisseur-du-pro-forma)
+6. [Les erreurs fréquentes](#6-les-erreurs-fréquentes)
 
 ---
 
@@ -271,7 +272,222 @@ Pour l'instant, tous les managers, le RH, la Finance et la Direction y ont accè
 
 ---
 
-## 5. Les erreurs fréquentes
+## 5. Relier deux classes : l'`idFournisseur` du pro-forma
+
+Chaque pro-forma vient d'**un** fournisseur, et un fournisseur peut envoyer **plusieurs** pro-formas :
+
+```
+fournisseur                     proforma
+┌────┬─────────────┐            ┌────┬────────────────┬─────────┐
+│ id │ nom         │            │ id │ id_fournisseur │ prix    │
+├────┼─────────────┤            ├────┼────────────────┼─────────┤
+│ 1  │ Bureau Plus │ ◄────┬──── │ 1  │ 1              │ 950 000 │
+│ 2  │ Info Mada   │ ◄──┐ └──── │ 2  │ 1              │ 980 000 │
+└────┴─────────────┘    └────── │ 3  │ 2              │ 900 000 │
+                                └────┴────────────────┴─────────┘
+```
+
+Deux numéros différents apparaissent dans `proforma` :
+
+| | `id` | `id_fournisseur` |
+|---|---|---|
+| Que désigne-t-il ? | le pro-forma **lui-même** | le fournisseur **qui l'a envoyé** |
+| Son nom | clé **primaire** | clé **étrangère** |
+| Qui le choisit ? | la base, toute seule | celui qui crée le pro-forma |
+| Peut-il se répéter ? | non | oui |
+
+### L'id du pro-forma
+
+Rien de nouveau, c'est le même que dans `Fournisseur` :
+
+```java
+@Id
+@GeneratedValue(strategy = GenerationType.IDENTITY)
+private Long id;
+```
+
+### L'id du fournisseur
+
+On pense d'abord à écrire :
+
+```java
+private int idFournisseur;   // à éviter
+```
+
+Pour Hibernate, c'est un nombre comme un autre. On pourrait y mettre 99 alors que le fournisseur 99 n'existe pas, et la base l'accepterait. La bonne version déclare un **objet** `Fournisseur` :
+
+```java
+@ManyToOne(fetch = FetchType.LAZY, optional = false)
+@JoinColumn(name = "id_fournisseur", nullable = false)
+private Fournisseur fournisseur;
+```
+
+La colonne en base s'appelle toujours `id_fournisseur` et contient toujours un numéro. Mais en Java, on manipule directement le fournisseur.
+
+| Morceau | Rôle |
+|---|---|
+| `@ManyToOne` | **Plusieurs** (*Many*) pro-formas pour **un** (*One*) fournisseur. Se lit depuis la classe où on l'écrit. |
+| `fetch = FetchType.LAZY` | Ne charge le fournisseur que si on s'en sert. |
+| `optional = false` et `nullable = false` | Un pro-forma a toujours un fournisseur. |
+| `@JoinColumn(name = "id_fournisseur")` | Le nom de la colonne en base. |
+| `private Fournisseur fournisseur` | Le type est la **classe**, pas `int` ni `Long`. |
+
+Pour retrouver le numéro ou le nom :
+
+```java
+proforma.getFournisseur().getId();    // 1
+proforma.getFournisseur().getNom();   // "Bureau Plus"
+```
+
+### La classe `Proforma` complète
+
+```java
+package com.mrtovo.backend.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+@Entity
+@Table(name = "proforma")
+@Getter
+@Setter
+@NoArgsConstructor
+public class Proforma {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_fournisseur", nullable = false)
+    private Fournisseur fournisseur;
+
+    @Column(nullable = false, precision = 15, scale = 2)
+    private BigDecimal prix;
+
+    @Column(name = "date_livraison", nullable = false)
+    private LocalDate dateLivraison;
+
+    @Column(name = "date_validite", nullable = false)
+    private LocalDate dateValidite;
+
+    /** En jours. */
+    @Column(name = "delai_paiement", nullable = false)
+    private int delaiPaiement;
+}
+```
+
+Le prix est en `BigDecimal` et **sans** `unique = true` : deux fournisseurs ont le droit de proposer le même prix.
+
+### Créer un pro-forma
+
+Le navigateur envoie seulement le **numéro** du fournisseur, dans la Request :
+
+```java
+public record ProformaRequest(
+        @NotNull Long idFournisseur,
+        @NotNull @Positive BigDecimal prix,
+        @NotNull LocalDate dateLivraison,
+        @NotNull LocalDate dateValidite,
+        @PositiveOrZero int delaiPaiement) {
+}
+```
+
+Le service transforme ce numéro en vrai fournisseur :
+
+```java
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class ProformaService {
+
+    private final ProformaRepository proformaRepository;
+    private final FournisseurRepository fournisseurRepository;
+
+    public ProformaDto creer(ProformaRequest requete) {
+        // 1. Le numéro reçu devient un vrai fournisseur, ou une erreur 404.
+        Fournisseur fournisseur = fournisseurRepository.findById(requete.idFournisseur())
+                .orElseThrow(() -> ApiException.notFound("Fournisseur introuvable : " + requete.idFournisseur()));
+
+        // 2. On donne l'objet au pro-forma, pas le numéro.
+        Proforma proforma = new Proforma();
+        proforma.setFournisseur(fournisseur);
+        proforma.setPrix(requete.prix());
+        proforma.setDateLivraison(requete.dateLivraison());
+        proforma.setDateValidite(requete.dateValidite());
+        proforma.setDelaiPaiement(requete.delaiPaiement());
+        proformaRepository.save(proforma);
+
+        // 3. On répond avec le numéro et le nom du fournisseur.
+        return new ProformaDto(proforma.getId(), fournisseur.getId(), fournisseur.getNom(), proforma.getPrix(),
+                proforma.getDateLivraison(), proforma.getDateValidite(), proforma.getDelaiPaiement());
+    }
+}
+```
+
+L'étape 1 est la plus importante : si le fournisseur n'existe pas, on répond par une erreur claire au lieu d'enregistrer un pro-forma faux.
+
+La réponse passe par un DTO, qui choisit ce qu'on montre :
+
+```java
+public record ProformaDto(
+        Long id,
+        Long idFournisseur,
+        String nomFournisseur,
+        BigDecimal prix,
+        LocalDate dateLivraison,
+        LocalDate dateValidite,
+        int delaiPaiement) {
+}
+```
+
+Renvoyer directement un `Proforma` provoquerait une erreur 500 : à cause de `LAZY`, son fournisseur n'est pas encore chargé au moment de fabriquer le JSON.
+
+Le repository permet aussi de chercher à travers la relation : `FournisseurId` veut dire « l'id du fournisseur ».
+
+```java
+public interface ProformaRepository extends JpaRepository<Proforma, Long> {
+
+    /** Tous les pro-formas d'un fournisseur. */
+    List<Proforma> findByFournisseurId(Long idFournisseur);
+}
+```
+
+`ProformaService` a aussi besoin d'un `FournisseurRepository`, celui de la partie 3. Sa méthode `findByActifTrue…` exige le champ `actif` dans `Fournisseur` : sans ce champ, l'application ne démarre pas.
+
+### Ce que la base garantit maintenant
+
+| Situation | Résultat |
+|---|---|
+| Pro-forma pour un fournisseur existant | enregistré |
+| Pro-forma pour un fournisseur inconnu | refusé, 404 |
+| Pro-forma sans fournisseur | refusé, 400 |
+| Supprimer un fournisseur qui a des pro-formas | refusé par la base |
+
+### Si la table `proforma` existe déjà
+
+`ddl-auto=update` ajoute des colonnes, mais ne corrige pas celles qui existent. Si tu as déjà lancé le backend avec une première version de la classe (prix en `double`, `unique = true`…), la table garde ses anciens défauts. Tant qu'elle est vide, le plus simple est de la supprimer : elle sera recréée correctement au prochain démarrage.
+
+```bash
+docker exec postgres-16 psql -U mrtovo -d rh_db -c "DROP TABLE mrtovo.proforma;"
+```
+
+---
+
+## 6. Les erreurs fréquentes
 
 | Erreur | Conséquence |
 |---|---|
@@ -282,4 +498,4 @@ Pour l'instant, tous les managers, le RH, la Finance et la Direction y ont accè
 | Ajouter un champ `nullable = false` à une table déjà remplie | La base refuse : les lignes existantes n'ont pas de valeur. Il faut une valeur par défaut. |
 | Utiliser `double` pour un prix | Erreurs d'arrondi. Pour de l'argent, utiliser `BigDecimal`. |
 
-La dernière te concernera dès ta prochaine classe, le **pro-forma**, qui contient un prix.
+| Renvoyer une entité reliée à une autre depuis le controller | Erreur 500. Renvoyer un DTO, comme dans la partie 5. |
