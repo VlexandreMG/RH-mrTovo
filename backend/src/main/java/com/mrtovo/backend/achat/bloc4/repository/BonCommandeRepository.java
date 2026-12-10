@@ -1,0 +1,3 @@
+package com.mrtovo.backend.achat.bloc4.repository;
+import com.mrtovo.backend.achat.bloc4.entity.BonCommande; import org.springframework.data.jpa.repository.JpaRepository; import org.springframework.data.jpa.repository.Lock; import org.springframework.data.jpa.repository.Query; import org.springframework.data.repository.query.Param; import jakarta.persistence.LockModeType; import java.util.Optional;
+public interface BonCommandeRepository extends JpaRepository<BonCommande,Long> { boolean existsByProformaRefAndStatutNot(String ref,String statut); @Lock(LockModeType.PESSIMISTIC_WRITE) @Query("select b from BonCommande b where b.id = :id") Optional<BonCommande> findByIdForUpdate(@Param("id") Long id); }

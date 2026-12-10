@@ -62,3 +62,9 @@ Documentation complète : [`docs/BLOC7-CONGES-ABSENCES.md`](./docs/BLOC7-CONGES-
 
 Le menu **Congés** propose aussi un **calendrier** : une ligne par salarié, avec congés, demandes en attente, absences et présents du jour. Le RH voit tout le détail ; le manager voit seulement son département et le mot « Absent ».
 Documentation : [`docs/BLOC7-CALENDRIER.md`](./docs/BLOC7-CALENDRIER.md). Plan : [`docs/BLOC7-CALENDRIER-PLAN.png`](./docs/BLOC7-CALENDRIER-PLAN.png).
+
+## Bloc 4 : commandes et réceptions fournisseurs
+
+Menu **Achats · commandes** (RH, Finance, Direction) : génération d’un BC depuis un pro-forma validé, confirmation budgétaire par la Finance, approbation par la Direction, BR partiels, décisions sur surplus et traçabilité des retours. Les statuts de réception/reliquats sont calculés par le serveur. Le Bloc 4 n’implémente pas le stock, les factures ou les paiements.
+
+Contrats amont/aval, rôles retenus et événements outbox : [`docs/BLOC4-CONTRATS-INTEGRATION.md`](./docs/BLOC4-CONTRATS-INTEGRATION.md). Le Bloc 3 visible dans ce dépôt ne contient pas de modèle de pro-forma fournisseur ; son intégration utilise l’API de frontière documentée jusqu’à ce que son responsable la raccorde.

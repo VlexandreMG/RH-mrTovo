@@ -45,6 +45,7 @@ const router = createRouter({
       meta: { requiresAuth: true },
       children: [
         { path: '', name: 'dashboard', component: () => import('@/views/DashboardView.vue') },
+        { path: 'bloc4/commandes', name: 'bloc4-commandes', component: () => import('@/views/Bloc4View.vue'), meta: { roles: ['RH', 'FINANCE', 'DIRECTION'] } },
         { path: 'demandes', name: 'demandes', component: () => import('@/views/DemandesView.vue') },
         {
           path: 'demandes/nouvelle',

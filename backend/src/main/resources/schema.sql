@@ -141,6 +141,41 @@ CREATE TABLE IF NOT EXISTS reponse_candidat (
 -- Remet le search_path par défaut : la connexion retourne au pool et sert ensuite au Bloc 1 (schéma public).
 RESET search_path;
 
+-- Bloc 4 (MVP) : objets dédiés, ajoutés sans toucher aux tables des autres blocs.
+CREATE TABLE IF NOT EXISTS mrtovo.b4_bon_commande (
+ id BIGSERIAL PRIMARY KEY, numero VARCHAR(255) NOT NULL UNIQUE, fournisseur VARCHAR(255) NOT NULL,
+ proforma_ref VARCHAR(255) NOT NULL, da_ref VARCHAR(255), proforma_valide BOOLEAN NOT NULL,
+ date_livraison DATE, delai_paiement INTEGER, taxes NUMERIC(16,2), conditions TEXT,
+ statut VARCHAR(40) NOT NULL, statut_reception VARCHAR(40) NOT NULL, budget_disponible BOOLEAN,
+ budget_auteur VARCHAR(255), budget_date TIMESTAMP, approuve_par VARCHAR(255), approuve_le TIMESTAMP,
+ cree_par VARCHAR(255) NOT NULL, cree_le TIMESTAMP NOT NULL, version_num INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS mrtovo.b4_ligne_bc (
+ id BIGSERIAL PRIMARY KEY, bc_id BIGINT NOT NULL REFERENCES mrtovo.b4_bon_commande(id),
+ source_ligne_ref VARCHAR(255) NOT NULL, produit_ref VARCHAR(255) NOT NULL, designation VARCHAR(255) NOT NULL,
+ quantite NUMERIC(16,3) NOT NULL CHECK (quantite > 0), prix_unitaire NUMERIC(16,2) NOT NULL CHECK (prix_unitaire >= 0), unite VARCHAR(80)
+);
+CREATE TABLE IF NOT EXISTS mrtovo.b4_bon_reception (
+ id BIGSERIAL PRIMARY KEY, bc_id BIGINT NOT NULL REFERENCES mrtovo.b4_bon_commande(id), numero_bl VARCHAR(255),
+ arrivee_le TIMESTAMP NOT NULL, receptionnaire VARCHAR(255) NOT NULL, observations TEXT, statut VARCHAR(40) NOT NULL,
+ cree_le TIMESTAMP NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mrtovo.b4_ligne_br (
+ id BIGSERIAL PRIMARY KEY, br_id BIGINT NOT NULL REFERENCES mrtovo.b4_bon_reception(id),
+ ligne_bc_id BIGINT NOT NULL REFERENCES mrtovo.b4_ligne_bc(id), recue NUMERIC(16,3) NOT NULL CHECK (recue >= 0),
+ acceptee NUMERIC(16,3) NOT NULL CHECK (acceptee >= 0), refusee NUMERIC(16,3) NOT NULL CHECK (refusee >= 0),
+ surplus_quantite NUMERIC(16,3) NOT NULL DEFAULT 0 CHECK (surplus_quantite >= 0), surplus_prix NUMERIC(16,2),
+ surplus_delai INTEGER, surplus_decision VARCHAR(20), surplus_motif TEXT, decision_par VARCHAR(255), decision_le TIMESTAMP,
+ retour_trace BOOLEAN NOT NULL DEFAULT FALSE, CHECK (acceptee + refusee + surplus_quantite = recue)
+);
+CREATE TABLE IF NOT EXISTS mrtovo.b4_evenement_outbox (
+ id BIGSERIAL PRIMARY KEY, type VARCHAR(80) NOT NULL, reference_type VARCHAR(40) NOT NULL,
+ reference_id BIGINT NOT NULL, payload TEXT NOT NULL, statut VARCHAR(40) NOT NULL DEFAULT 'A_TRANSMETTRE',
+ cree_le TIMESTAMP NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_b4_br_bc ON mrtovo.b4_bon_reception(bc_id);
+CREATE INDEX IF NOT EXISTS idx_b4_outbox_statut ON mrtovo.b4_evenement_outbox(statut,id);
+
 -- Compatibilite avec les anciennes tables creees par le prototype du Bloc 3.
 -- Les blocs 1 et 2 utilisent les tables de reference de statut.
 ALTER TABLE mrtovo.offre_emploi

@@ -22,6 +22,7 @@ const menu = computed(() => {
     { to: '/demandes', label: 'Demandes', icon: 'list' },
     ...(auth.role === 'MANAGER' ? [{ to: '/demandes/nouvelle', label: 'Nouvelle demande', icon: 'plus' }] : []),
     { to: '/grille-salariale', label: 'Grille salariale', icon: 'coins' },
+    ...(['RH', 'FINANCE', 'DIRECTION'].includes(auth.role) ? [{ to: '/bloc4/commandes', label: 'Achats · commandes', icon: 'file' }] : []),
     ...(auth.role === 'RH' ? [{ to: '/offres', label: 'Candidatures', icon: 'briefcase' }] : []),
     { to: '/bloc3/dashboard', label: 'Recrutement', icon: 'briefcase' },
     ...(auth.role === 'RH'
