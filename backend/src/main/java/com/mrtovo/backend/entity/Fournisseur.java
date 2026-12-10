@@ -29,5 +29,4 @@ public class Fournisseur {
 
     @Column(length = 30)
     private String telephone;
-    
 }
