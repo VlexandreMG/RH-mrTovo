@@ -727,7 +727,7 @@ CREATE TABLE IF NOT EXISTS mrtovo.bonDeLivraison(
     id SERIAL PRIMARY KEY,
     dateLivraison TIMESTAMP NOT NULL,
     idDepartement INTEGER NOT NULL,
-    idFournisseur INTEGER NOT NULL,
+    idFournisseur INTEGER ,
    
     FOREIGN KEY (idDepartement) REFERENCES mrtovo.departement(id),
     FOREIGN KEY (idFournisseur) REFERENCES fournisseur(id)
@@ -788,4 +788,3 @@ CREATE TABLE IF NOT EXISTS mrtovo.demandeAchat(
 );
 -- ALTER TABLE departement DROP COLUMN id_departement;
 
-SELECT schemaname, tablename FROM pg_tables WHERE tablename ILIKE '%utilisateur%';
