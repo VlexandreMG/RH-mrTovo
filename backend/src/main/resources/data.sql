@@ -1,4 +1,4 @@
--- Données de démonstration : insérées une seule fois (ON CONFLICT DO NOTHING), jamais écrasées.
+-- Données de démonstration : le script peut être rejoué sans dupliquer ni écraser les données existantes.
 SET search_path TO mrtovo;
 
 -- ==========================================
@@ -155,5 +155,17 @@ SELECT c.id, 'CANDIDATURE_DEPOSEE', 1, 'reprise des données',
 FROM candidature c
 WHERE NOT EXISTS (SELECT 1 FROM historique_candidature h WHERE h.candidature_id = c.id);
 
--- Remet le search_path par défaut : la connexion retourne au pool et sert ensuite au Bloc 1 (schéma public).
-RESET search_path;
+INSERT INTO statutdemandeachat(nom)
+SELECT noms.nom
+FROM (VALUES
+    ('En attente de validation'),
+    ('En attente fournisseur'),
+    ('Dans le stock'),
+    ('Attente du stock'),
+    ('Rejetée par le responsable')
+) AS noms(nom)
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM statutdemandeachat statut
+    WHERE statut.nom = noms.nom
+);

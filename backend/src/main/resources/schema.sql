@@ -788,3 +788,7 @@ CREATE TABLE IF NOT EXISTS mrtovo.demandeAchat(
 );
 -- ALTER TABLE departement DROP COLUMN id_departement;
 
+SELECT table_schema, table_name
+FROM information_schema.tables
+WHERE table_schema = 'mrtovo'
+  AND table_name = 'statutdemandeachat';

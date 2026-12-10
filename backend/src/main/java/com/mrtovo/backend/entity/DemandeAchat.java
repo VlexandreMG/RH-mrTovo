@@ -67,5 +67,5 @@ public class DemandeAchat {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "idstatutdemande", nullable = false)
-    private StatutDemandeAchat statutDemande;
+    private StatutDemandeAchat statutDemandeAchat;
 }
