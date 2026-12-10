@@ -1,7 +1,7 @@
 package com.mrtovo.backend.entity;
 import jakarta.persistence.*;
 @Entity
-@Table(name = "fournisseur", schema = "public")
+@Table(name = "fournisseur", schema = "mrtovo")
 public class Fournisseur{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

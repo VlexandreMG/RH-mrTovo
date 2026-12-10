@@ -706,24 +706,24 @@ ALTER TABLE mrtovo.absence ADD CONSTRAINT ck_absence_statut
     CHECK (statut IN ('JUSTIFIEE','NON_JUSTIFIEE'));
 
 
-CREATE TABLE produit(
+CREATE TABLE IF NOT EXISTS mrtovo.produit(
     id SERIAL PRIMARY KEY,
     nom VARCHAR(100) NOT NULL
 );
 
-CREATE TABLE stock(
+CREATE TABLE IF NOT EXISTS mrtovo.stock(
     id SERIAL PRIMARY KEY,
     idProduit INTEGER,
     quantite INTEGER NOT NULL,
     FOREIGN KEY (idProduit) REFERENCES produit(id)
 );
-CREATE TABLE fournisseur(
+CREATE TABLE IF NOT EXISTS mrtovo.fournisseur  (
     id SERIAL PRIMARY KEY,
     nom VARCHAR(100) NOT NULL,
     prenom VARCHAR(100) NOT NULL,
     numero VARCHAR(20) NOT NULL
 );
-CREATE TABLE bonDeLivraison(
+CREATE TABLE IF NOT EXISTS mrtovo.bonDeLivraison(
     id SERIAL PRIMARY KEY,
     dateLivraison TIMESTAMP NOT NULL,
     idDepartement INTEGER NOT NULL,
@@ -732,7 +732,7 @@ CREATE TABLE bonDeLivraison(
     FOREIGN KEY (idDepartement) REFERENCES mrtovo.departement(id),
     FOREIGN KEY (idFournisseur) REFERENCES fournisseur(id)
 );
-CREATE TABLE bonDeLivraisonDetail(
+CREATE TABLE IF NOT EXISTS mrtovo.bonDeLivraisonDetail(
     id SERIAL PRIMARY KEY,
     idBonDeLivraison INTEGER NOT NULL,
     idProduit INTEGER NOT NULL,
@@ -740,5 +740,52 @@ CREATE TABLE bonDeLivraisonDetail(
     FOREIGN KEY (idBonDeLivraison) REFERENCES bonDeLivraison(id),
     FOREIGN KEY (idProduit) REFERENCES produit(id)
 );
-ALTER TABLE departement DROP COLUMN id_departement;
 
+CREATE TABLE IF NOT EXISTS mrtovo.statutDemandeAchat
+(   
+    id SERIAL PRIMARY KEY,
+    nom VARCHAR(50) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mrtovo.parametreAcceptation(
+    id SERIAL PRIMARY KEY,
+    idDepartement INT NOT NULL,
+    montantMax DECIMAL(10,2),
+    role VARCHAR(50) NOT NULL
+
+
+);
+-- Achat simple ou achat matière première 
+CREATE TABLE IF NOT EXISTS mrtovo.typeDemandeAchat(
+    id SERIAL PRIMARY KEY,
+    nom VARCHAR(50)
+);
+CREATE TABLE IF NOT EXISTS mrtovo.unite(
+    id SERIAL PRIMARY KEY,
+    nom VARCHAR(50)
+);
+
+CREATE TABLE IF NOT EXISTS mrtovo.demandeAchat(
+    id SERIAL PRIMARY KEY,
+    idTypeDemandeAchat INT NOT NULL,
+    idProduit INT NOT NULL,
+    quantite DECIMAL(10,2) NOT NULL,
+    idUnite INT ,
+    totalEstimatif DECIMAL(10,2) NOT NULL,
+    idDepartement INT NOT NULL,
+    idUtilisateur INT NOT NULL,
+    dateEtHeureDemande TIMESTAMPTZ NOT NULL DEFAULT now(),
+    dateBesoin DATE NOT NULL,
+    motif VARCHAR(50) NOT NULL,
+    idStatutDemande INT NOT NULL,
+    FOREIGN KEY (idTypeDemandeAchat) REFERENCES typeDemandeAchat(id),
+    FOREIGN KEY (idProduit) REFERENCES produit(id),
+    FOREIGN KEY (idUnite) REFERENCES unite(id),
+    FOREIGN KEY (idDepartement) REFERENCES departement(id),
+    FOREIGN KEY (idUtilisateur) REFERENCES public.utilisateur(id_utilisateur),
+    FOREIGN KEY (idStatutDemande) REFERENCES statutDemandeAchat(id)
+
+
+);
+-- ALTER TABLE departement DROP COLUMN id_departement;
+
+SELECT schemaname, tablename FROM pg_tables WHERE tablename ILIKE '%utilisateur%';

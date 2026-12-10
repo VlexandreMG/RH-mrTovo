@@ -8,7 +8,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 @Entity
-@Table(name = "stock", schema = "public")
+@Table(name = "stock", schema = "mrtovo")
 public class Stock{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

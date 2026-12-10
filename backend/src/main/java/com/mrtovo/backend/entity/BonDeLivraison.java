@@ -3,7 +3,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "bonDeLivraison", schema = "public") 
+@Table(name = "bonDeLivraison", schema = "mrtovo") 
 public class BonDeLivraison{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
