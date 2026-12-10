@@ -157,7 +157,7 @@ if (departement == null) {
         DemandeRecrutement d = demande(id);
      if (u.getRole() == RoleUtilisateur.MANAGER
         && (u.getDepartement() == null
-            || !d.getDepartement().getIdDepartement().equals(u.getDepartement().getIdDepartement()))) {
+            || !d.getDepartement().getId().equals(u.getDepartement().getId()))) {
     throw new BusinessException("Vous ne pouvez consulter que les demandes de votre département.");
 }
         return toDto(d);
@@ -307,7 +307,7 @@ if (departement == null) {
         OffreEmploi offre = offreRepository.findByDemandeIdDemande(d.getIdDemande()).orElse(null);
         return new DemandeDto(d.getIdDemande(),
                 d.getPoste().getIdPoste(), d.getPoste().getIntitule(),
-                d.getDepartement().getIdDepartement(), d.getDepartement().getNom(),
+                d.getDepartement().getId(), d.getDepartement().getNom(),
                 d.getManager().getNom(),
                 d.getTypeBesoin().name(), d.getMotif(),
                 e == null ? null : e.getNom() + " (" + e.getMatricule() + ")",

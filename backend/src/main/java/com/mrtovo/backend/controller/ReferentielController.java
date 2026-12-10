@@ -36,7 +36,7 @@ public class ReferentielController {
     @GetMapping("/departements")
     public List<Ref> departements() {
         return departementRepository.findAll().stream()
-                .map(d -> new Ref(d.getIdDepartement(), d.getNom())).toList();
+                .map(d -> new Ref(d.getId(), d.getNom())).toList();
     }
 
     @GetMapping("/postes")
