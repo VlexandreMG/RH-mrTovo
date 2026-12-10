@@ -31,6 +31,9 @@ const menu = computed(() => {
         ]
       : []),
     ...(['RH', 'MANAGER'].includes(auth.role) ? [{ to: '/bloc7/conges', label: 'Congés', icon: 'history' }] : []),
+    ...(['MANAGER', 'RH', 'FINANCE', 'DIRECTION'].includes(auth.role)
+      ? [{ to: '/achats', label: 'Achats et factures', icon: 'wallet' }]
+      : []),
     { to: '/salarie', label: 'Mon espace salarié', icon: 'users' },
     { to: '/conges/nouvelle', label: 'Demander un congé', icon: 'file' }
   ]

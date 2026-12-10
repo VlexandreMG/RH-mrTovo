@@ -6,6 +6,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration
 @EnableScheduling
-@EnableConfigurationProperties({RecrutementProperties.class, TempsTravailProperties.class, CongeProperties.class})
+@EnableConfigurationProperties({RecrutementProperties.class, TempsTravailProperties.class, CongeProperties.class,
+        AchatProperties.class})
 public class RecrutementConfiguration {
 }

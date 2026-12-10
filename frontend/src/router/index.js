@@ -135,6 +135,12 @@ const router = createRouter({
           meta: { roles: ['RH', 'MANAGER'] }
         },
         {
+          path: 'achats',
+          name: 'achats',
+          component: () => import('@/views/AchatsView.vue'),
+          meta: { roles: ['MANAGER', 'RH', 'FINANCE', 'DIRECTION'] }
+        },
+        {
           path: 'conges/nouvelle',
           name: 'nouvelle-demande-conge',
           component: () => import('@/views/conges/NouvelleDemandeCongeView.vue')

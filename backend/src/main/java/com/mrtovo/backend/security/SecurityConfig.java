@@ -57,6 +57,14 @@ public class SecurityConfig {
                         // Bloc 2 : le QCM (bonnes réponses comprises) et les réponses d'un candidat, réservés au RH.
                         .requestMatchers("/api/offres/*/questionnaire").hasRole("RH")
                         .requestMatchers(HttpMethod.GET, "/api/candidatures/*/test").hasRole("RH")
+                        // Module achat : seuls la finance et le directeur financier paient ou valident une facture.
+                        .requestMatchers("/api/achats/paiements", "/api/achats/paiements/**")
+                        .hasAnyRole("FINANCE", "DIRECTION")
+                        .requestMatchers("/api/achats/factures/*/valider", "/api/achats/factures/*/exception",
+                                "/api/achats/factures/*/avoir")
+                        .hasAnyRole("FINANCE", "DIRECTION")
+                        .requestMatchers("/api/achats/bons-reception/*/surplus").hasRole("DIRECTION")
+                        .requestMatchers("/api/achats/**").hasAnyRole("MANAGER", "RH", "FINANCE", "DIRECTION")
                         .requestMatchers("/api/**").hasAnyRole("MANAGER", "RH", "FINANCE", "DIRECTION")
                         .anyRequest().authenticated()
                 )

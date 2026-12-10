@@ -62,3 +62,24 @@ Documentation complète : [`docs/BLOC7-CONGES-ABSENCES.md`](./docs/BLOC7-CONGES-
 
 Le menu **Congés** propose aussi un **calendrier** : une ligne par salarié, avec congés, demandes en attente, absences et présents du jour. Le RH voit tout le détail ; le manager voit seulement son département et le mot « Absent ».
 Documentation : [`docs/BLOC7-CALENDRIER.md`](./docs/BLOC7-CALENDRIER.md). Plan : [`docs/BLOC7-CALENDRIER-PLAN.png`](./docs/BLOC7-CALENDRIER-PLAN.png).
+
+## Bloc 8 : achats, factures et paiements
+
+Menu **Achats et factures** (rôles Manager, RH, Finance et Direction). Le module s'appuie sur les produits et fournisseurs existants ; `AchatDataInitializer` ajoute quelques produits, fournisseurs et stocks à zéro uniquement si ces tables sont vides.
+
+**1. Bon de réception** (Manager / RH) : à la livraison fournisseur, saisir pour chaque produit la quantité commandée, reçue et acceptée. Le surplus est calculé automatiquement (reçue − commandée). Il peut être accepté ou refusé par la **Direction** ; sans décision, la réception ne peut pas être validée. La validation met en stock les quantités acceptées et le surplus accepté.
+
+**2. Facture fournisseur** (Finance / Direction) : créée depuis un bon de réception. Le rapprochement est automatique :
+- la facture n'est payable que si le bon de réception est validé (FA-03) ;
+- une quantité facturée ne peut pas dépasser la quantité reçue acceptée (FA-07, FA-09, FA-18) ;
+- un écart de prix avec la réception bloque la facture (FA-16) ;
+- un surplus refusé ou non encore accepté ne peut pas être facturé (FA-05, FA-08) ;
+- une facture bloquée est visible avec son motif ; la Finance peut la re-contrôler ou autoriser une **exception motivée** (FA-17). Une facture validée peut ensuite être payée.
+
+Les tolérances de rapprochement sont configurables dans `application.properties` (`achat.tolerance-prix-pourcent`, `achat.tolerance-quantite-pourcent`, `0` par défaut).
+
+**3. Paiement** (Finance / Direction uniquement) : un paiement peut être partiel et couvrir plusieurs factures validées (FA-04). Le montant affecté ne peut pas dépasser le reste à payer (FA-11). Les factures soldées ou bloquées sont refusées.
+
+**4. Avoir** (Finance / Direction) : un avoir fournisseur vient en déduction du montant dû (FA-13) ; il ne peut pas dépasser ce reste.
+
+API REST : `/api/achats/produits`, `/api/achats/fournisseurs`, `/api/achats/bons-reception`, `/api/achats/factures`, `/api/achats/paiements`. Les paiements et les actions de validation, d'exception et d'avoir sont réservés aux rôles `FINANCE` et `DIRECTION` ; la décision de surplus est réservée à `DIRECTION`.
