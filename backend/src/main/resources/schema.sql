@@ -150,6 +150,13 @@ CREATE TABLE IF NOT EXISTS mrtovo.b4_bon_commande (
  budget_auteur VARCHAR(255), budget_date TIMESTAMP, approuve_par VARCHAR(255), approuve_le TIMESTAMP,
  cree_par VARCHAR(255) NOT NULL, cree_le TIMESTAMP NOT NULL, version_num INTEGER NOT NULL DEFAULT 1
 );
+CREATE SEQUENCE IF NOT EXISTS mrtovo.b4_bon_commande_seq;
+ALTER TABLE mrtovo.b4_bon_commande ADD COLUMN IF NOT EXISTS taux_tva NUMERIC(7,4);
+ALTER TABLE mrtovo.b4_bon_commande ADD COLUMN IF NOT EXISTS annule_par VARCHAR(255);
+ALTER TABLE mrtovo.b4_bon_commande ADD COLUMN IF NOT EXISTS annule_le TIMESTAMP;
+ALTER TABLE mrtovo.b4_bon_commande ADD COLUMN IF NOT EXISTS annule_motif TEXT;
+ALTER TABLE mrtovo.b4_bon_commande ADD COLUMN IF NOT EXISTS cloture_par VARCHAR(255);
+ALTER TABLE mrtovo.b4_bon_commande ADD COLUMN IF NOT EXISTS cloture_le TIMESTAMP;
 CREATE TABLE IF NOT EXISTS mrtovo.b4_ligne_bc (
  id BIGSERIAL PRIMARY KEY, bc_id BIGINT NOT NULL REFERENCES mrtovo.b4_bon_commande(id),
  source_ligne_ref VARCHAR(255) NOT NULL, produit_ref VARCHAR(255) NOT NULL, designation VARCHAR(255) NOT NULL,
@@ -160,6 +167,9 @@ CREATE TABLE IF NOT EXISTS mrtovo.b4_bon_reception (
  arrivee_le TIMESTAMP NOT NULL, receptionnaire VARCHAR(255) NOT NULL, observations TEXT, statut VARCHAR(40) NOT NULL,
  cree_le TIMESTAMP NOT NULL
 );
+ALTER TABLE mrtovo.b4_bon_reception ADD COLUMN IF NOT EXISTS cree_par VARCHAR(255);
+ALTER TABLE mrtovo.b4_bon_reception ADD COLUMN IF NOT EXISTS valide_par VARCHAR(255);
+ALTER TABLE mrtovo.b4_bon_reception ADD COLUMN IF NOT EXISTS valide_le TIMESTAMP;
 CREATE TABLE IF NOT EXISTS mrtovo.b4_ligne_br (
  id BIGSERIAL PRIMARY KEY, br_id BIGINT NOT NULL REFERENCES mrtovo.b4_bon_reception(id),
  ligne_bc_id BIGINT NOT NULL REFERENCES mrtovo.b4_ligne_bc(id), recue NUMERIC(16,3) NOT NULL CHECK (recue >= 0),
@@ -168,13 +178,22 @@ CREATE TABLE IF NOT EXISTS mrtovo.b4_ligne_br (
  surplus_delai INTEGER, surplus_decision VARCHAR(20), surplus_motif TEXT, decision_par VARCHAR(255), decision_le TIMESTAMP,
  retour_trace BOOLEAN NOT NULL DEFAULT FALSE, CHECK (acceptee + refusee + surplus_quantite = recue)
 );
+ALTER TABLE mrtovo.b4_ligne_br ADD COLUMN IF NOT EXISTS observations TEXT;
 CREATE TABLE IF NOT EXISTS mrtovo.b4_evenement_outbox (
  id BIGSERIAL PRIMARY KEY, type VARCHAR(80) NOT NULL, reference_type VARCHAR(40) NOT NULL,
  reference_id BIGINT NOT NULL, payload TEXT NOT NULL, statut VARCHAR(40) NOT NULL DEFAULT 'A_TRANSMETTRE',
  cree_le TIMESTAMP NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_b4_br_bc ON mrtovo.b4_bon_reception(bc_id);
+CREATE INDEX IF NOT EXISTS idx_b4_ligne_br_ligne ON mrtovo.b4_ligne_br(ligne_bc_id);
 CREATE INDEX IF NOT EXISTS idx_b4_outbox_statut ON mrtovo.b4_evenement_outbox(statut,id);
+CREATE TABLE IF NOT EXISTS mrtovo.b4_avenant_bc (
+ id BIGSERIAL PRIMARY KEY, bc_id BIGINT NOT NULL REFERENCES mrtovo.b4_bon_commande(id),
+ version_cible INTEGER NOT NULL, motif TEXT NOT NULL, snapshot TEXT NOT NULL,
+ statut VARCHAR(40) NOT NULL, cree_par VARCHAR(255) NOT NULL, cree_le TIMESTAMP NOT NULL,
+ decide_par VARCHAR(255), decide_le TIMESTAMP, motif_decision TEXT,
+ UNIQUE (bc_id, version_cible)
+);
 
 -- Compatibilite avec les anciennes tables creees par le prototype du Bloc 3.
 -- Les blocs 1 et 2 utilisent les tables de reference de statut.

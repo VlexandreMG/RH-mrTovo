@@ -9,6 +9,9 @@ public class BonReception {
  @Column(nullable=false) private String receptionnaire;
  @Column(columnDefinition="text") private String observations;
  @Column(nullable=false) private String statut="BROUILLON";
+ @Column(name="cree_par") private String creePar;
  @Column(name="cree_le",nullable=false) private LocalDateTime creeLe=LocalDateTime.now();
+ @Column(name="valide_par") private String validePar;
+ @Column(name="valide_le") private LocalDateTime valideLe;
  @OneToMany(mappedBy="bonReception",cascade=CascadeType.ALL,orphanRemoval=true,fetch=FetchType.EAGER) private List<LigneBonReception> lignes=new ArrayList<>();
 }

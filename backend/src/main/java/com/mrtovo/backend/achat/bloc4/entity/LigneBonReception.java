@@ -8,6 +8,7 @@ public class LigneBonReception {
  @Column(nullable=false,precision=16,scale=3) private BigDecimal recue;
  @Column(nullable=false,precision=16,scale=3) private BigDecimal acceptee;
  @Column(nullable=false,precision=16,scale=3) private BigDecimal refusee;
+ @Column(columnDefinition="text") private String observations;
  @Column(name="surplus_quantite",nullable=false,precision=16,scale=3) private BigDecimal surplus=BigDecimal.ZERO;
  @Column(name="surplus_prix",precision=16,scale=2) private BigDecimal surplusPrix;
  @Column(name="surplus_delai") private Integer surplusDelai;

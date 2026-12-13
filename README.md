@@ -1,6 +1,6 @@
-# Expression du besoin en personnel
+# Processus d’achat — application Achats
 
-Application Spring Boot (API) + Vue 3 (interface) pour exprimer, chiffrer, valider et ouvrir des recrutements.
+Application Spring Boot (API) + Vue 3. L’interface exposée ici est dédiée au processus Achats, Bloc 4 (commandes fournisseur, réceptions et surplus). Les rôles RH/Finance/Direction sont réutilisés pour les opérations de ce module; les écrans de gestion des employés RH ne sont pas exposés.
 
 ## Lancer le projet
 
@@ -9,6 +9,8 @@ Application Spring Boot (API) + Vue 3 (interface) pour exprimer, chiffrer, valid
    - **Blocs 2 et 3** (schéma `mrtovo`) : `schema.sql` et `data.sql` sont exécutés au démarrage. Ils créent les tables manquantes et ajoutent les références de démonstration sans supprimer les données existantes.
 2. **Backend** : dans PowerShell, définir le secret puis lancer [`demarrer.bat`](./demarrer.bat) depuis la même session : `$env:DB_PASSWORD = Read-Host 'Mot de passe PostgreSQL'; .\demarrer.bat`. On peut aussi définir `DB_PASSWORD` dans l'environnement avant de double-cliquer sur le script. L'API écoute sur le port 8080. La première compilation peut nécessiter un accès Internet pour Maven.
 3. **Frontend** : depuis le dossier `frontend`, exécuter `npm install` une première fois puis `npm run dev`, et ouvrir http://localhost:5173.
+
+Pour tester l’entrée pro-forma sans raccordement au Bloc 3, activer explicitement les fixtures fixes du profil développement avant le démarrage : `$env:SPRING_PROFILES_ACTIVE = 'dev'`. Sans ce profil, l’API refuse la génération d’un BC tant que l’adaptateur réel du Bloc 3 n’est pas raccordé.
 
 Pour réinitialiser les données de l'application, arrêter le backend puis supprimer les schémas `public` et `mrtovo` de `rh_db` avec un client PostgreSQL. Au prochain lancement, Spring Boot recrée les tables et réinsère les données de démarrage. Cette opération efface toutes les données applicatives.
 
