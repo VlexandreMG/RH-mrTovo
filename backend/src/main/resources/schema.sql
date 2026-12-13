@@ -741,18 +741,18 @@ ALTER TABLE mrtovo.absence ADD CONSTRAINT ck_absence_statut
     CHECK (statut IN ('JUSTIFIEE','NON_JUSTIFIEE'));
 
 
-CREATE TABLE produit(
+CREATE TABLE IF NOT EXISTS produit(
     id SERIAL PRIMARY KEY,
     nom VARCHAR(100) NOT NULL
 );
 
-CREATE TABLE stock(
+CREATE TABLE IF NOT EXISTS  stock(
     id SERIAL PRIMARY KEY,
     idProduit INTEGER,
     quantite INTEGER NOT NULL,
     FOREIGN KEY (idProduit) REFERENCES produit(id)
 );
-CREATE TABLE livraisonInterne(
+CREATE TABLE IF NOT EXISTS livraisonInterne(
     id SERIAL PRIMARY KEY,
     idProduit INTEGER,
     quantite INTEGER NOT NULL,

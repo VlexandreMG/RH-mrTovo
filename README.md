@@ -4,10 +4,10 @@ Application Spring Boot (API) + Vue 3 (interface) pour exprimer, chiffrer, valid
 
 ## Lancer le projet
 
-1. **Base de données** : démarrer le service PostgreSQL et créer une seule fois la base `rh_db` ainsi que l'utilisateur configuré dans `backend/src/main/resources/application.properties`. Spring Boot ne crée pas le serveur PostgreSQL ni la base elle-même.
+1. **Base de données** : démarrer le service PostgreSQL et créer une seule fois la base `rh_db` ainsi que l'utilisateur PostgreSQL. Spring Boot ne crée pas le serveur PostgreSQL ni la base elle-même. Le backend utilise par défaut l'URL `jdbc:postgresql://127.0.0.1:5432/rh_db`, le rôle `christelle` et lit le mot de passe depuis `DB_PASSWORD` (ne pas enregistrer le secret dans Git). Si nécessaire, `DB_URL` et `DB_USERNAME` permettent de remplacer l'URL et le rôle.
    - **Bloc 1** (schéma `public`) : Hibernate crée/met à jour les tables (`ddl-auto=update`) et `DataInitializer` ajoute les données de démonstration si les tables concernées sont vides.
    - **Blocs 2 et 3** (schéma `mrtovo`) : `schema.sql` et `data.sql` sont exécutés au démarrage. Ils créent les tables manquantes et ajoutent les références de démonstration sans supprimer les données existantes.
-2. **Backend** : double-cliquer sur [`demarrer.bat`](./demarrer.bat), ou exécuter `backend/mvnw.cmd spring-boot:run` dans un terminal. L'API écoute sur le port 8080. La première compilation peut nécessiter un accès Internet pour Maven.
+2. **Backend** : dans PowerShell, définir le secret puis lancer [`demarrer.bat`](./demarrer.bat) depuis la même session : `$env:DB_PASSWORD = Read-Host 'Mot de passe PostgreSQL'; .\demarrer.bat`. On peut aussi définir `DB_PASSWORD` dans l'environnement avant de double-cliquer sur le script. L'API écoute sur le port 8080. La première compilation peut nécessiter un accès Internet pour Maven.
 3. **Frontend** : depuis le dossier `frontend`, exécuter `npm install` une première fois puis `npm run dev`, et ouvrir http://localhost:5173.
 
 Pour réinitialiser les données de l'application, arrêter le backend puis supprimer les schémas `public` et `mrtovo` de `rh_db` avec un client PostgreSQL. Au prochain lancement, Spring Boot recrée les tables et réinsère les données de démarrage. Cette opération efface toutes les données applicatives.
