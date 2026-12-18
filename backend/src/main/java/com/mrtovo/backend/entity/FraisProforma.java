@@ -1,5 +1,7 @@
 package com.mrtovo.backend.entity;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -28,13 +30,9 @@ public class FraisProforma {
     @JoinColumn(name = "id_proforma", nullable = false)
     private Proforma proforma;
 
-    @Column
-    private double tva;
-    
-    @Column
-    private double ttc;
-    
-    @Column
-    private double livraison;
+    @Column(nullable = false, length = 100)
+    private String libelle; 
 
+    @Column(nullable = false, precision = 15 , scale = 2)
+    private BigDecimal montant;
 }
